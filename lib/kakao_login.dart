@@ -9,20 +9,21 @@ class KakaoLogin implements SocialLogin {
       if (isInstalled) {
         try {
           await UserApi.instance.loginWithKakaoTalk();
-          print('logined~');
+          print('logined~1');
           return true;
         } catch (e) {
-          print('notlogined');
+          print('notlogined2');
           return false;
         }
       } else {
         //not installed
         try {
           await UserApi.instance.loginWithKakaoAccount();
-          print('logined~');
+          print('logined~3');
           return true;
         } catch (e) {
-          print('notlogined');
+          print("$e");
+          print('notlogined4');
           return false;
         }
       }
@@ -34,7 +35,7 @@ class KakaoLogin implements SocialLogin {
   @override
   Future<bool> logout() async {
     try {
-      await UserApi.instance.unlink();
+      await UserApi.instance.logout();
       return true;
     } catch (error) {
       return false;
