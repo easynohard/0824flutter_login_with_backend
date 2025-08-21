@@ -126,7 +126,6 @@ class _ProfileFormPageState extends State<ProfileFormPage> {
     final divider = const SizedBox(height: 16);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('프로필 입력'), centerTitle: true),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -141,29 +140,30 @@ class _ProfileFormPageState extends State<ProfileFormPage> {
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const CircleAvatar(
-                          radius: 24,
-                          child: Icon(Icons.sports_baseball),
-                        ),
                         const SizedBox(width: 12),
                         Expanded(
                           child: Text(
-                            '반가워요!\n크블래를 시작하기 위한\n기본 정보를 알려주세요',
-                            style: Theme.of(context).textTheme.titleMedium,
+                            '반가워요!\n크볼래를 시작하기 위한\n기본 정보를 알려주세요',
+                            style: Theme.of(context).textTheme.titleSmall,
                           ),
+                        ),
+                        Image.asset(
+                          'assets/icons/kbolae_logo_profileform.png',
+                          width: 70,
+                          height: 70,
                         ),
                       ],
                     ),
                     divider,
 
                     // 닉네임
-                    Text('닉네임', style: Theme.of(context).textTheme.labelLarge),
+                    Text('닉네임*', style: Theme.of(context).textTheme.labelLarge),
                     const SizedBox(height: 8),
                     TextFormField(
                       controller: _nicknameCtrl,
                       maxLength: 16,
                       decoration: const InputDecoration(
-                        hintText: '닉네임',
+                        hintText: '닉네임을 설정해주세요',
                         counterText: '',
                         border: OutlineInputBorder(),
                         isDense: true,
@@ -180,7 +180,7 @@ class _ProfileFormPageState extends State<ProfileFormPage> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                '성별',
+                                '성별*',
                                 style: Theme.of(context).textTheme.labelLarge,
                               ),
                               const SizedBox(height: 8),
@@ -192,12 +192,24 @@ class _ProfileFormPageState extends State<ProfileFormPage> {
                                     selected: _gender == Gender.female,
                                     onSelected: (_) =>
                                         setState(() => _gender = Gender.female),
+                                    selectedColor: Color(0xff1e90ff),
+                                    labelStyle: TextStyle(
+                                      color: _gender == Gender.male
+                                          ? Colors.black
+                                          : Colors.white,
+                                    ),
                                   ),
                                   ChoiceChip(
                                     label: const Text('남성'),
                                     selected: _gender == Gender.male,
                                     onSelected: (_) =>
                                         setState(() => _gender = Gender.male),
+                                    selectedColor: Color(0xff1e90ff),
+                                    labelStyle: TextStyle(
+                                      color: _gender == Gender.female
+                                          ? Colors.black
+                                          : Colors.white,
+                                    ),
                                   ),
                                 ],
                               ),
@@ -211,7 +223,7 @@ class _ProfileFormPageState extends State<ProfileFormPage> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                '나이',
+                                '나이*',
                                 style: Theme.of(context).textTheme.labelLarge,
                               ),
                               const SizedBox(height: 8),
@@ -234,7 +246,10 @@ class _ProfileFormPageState extends State<ProfileFormPage> {
                     divider,
 
                     // 응원팀
-                    Text('응원팀', style: Theme.of(context).textTheme.labelLarge),
+                    Text(
+                      '응원팀(선택)',
+                      style: Theme.of(context).textTheme.labelLarge,
+                    ),
                     const SizedBox(height: 8),
                     Wrap(
                       spacing: 8,
@@ -242,16 +257,25 @@ class _ProfileFormPageState extends State<ProfileFormPage> {
                       children: _teams.map((t) {
                         final selected = _team == t;
                         return ChoiceChip(
-                          label: Text(t),
+                          label: Text(
+                            t,
+                            style: TextStyle(
+                              color: selected ? Colors.white : Colors.black,
+                            ),
+                          ),
                           selected: selected,
                           onSelected: (_) => setState(() => _team = t),
+                          selectedColor: Color(0xFF1E90FF),
                         );
                       }).toList(),
                     ),
                     divider,
 
                     // MBTI
-                    Text('MBTI', style: Theme.of(context).textTheme.labelLarge),
+                    Text(
+                      'MBTI(선택)',
+                      style: Theme.of(context).textTheme.labelLarge,
+                    ),
                     const SizedBox(height: 8),
                     DropdownButtonFormField<String>(
                       value: _mbti,
@@ -271,7 +295,7 @@ class _ProfileFormPageState extends State<ProfileFormPage> {
 
                     // 상태메시지
                     Text(
-                      '상태메시지',
+                      '상태메시지(선택)',
                       style: Theme.of(context).textTheme.labelLarge,
                     ),
                     const SizedBox(height: 8),
@@ -279,7 +303,7 @@ class _ProfileFormPageState extends State<ProfileFormPage> {
                       controller: _statusCtrl,
                       maxLines: 2,
                       decoration: const InputDecoration(
-                        hintText: '아무거나 자유롭게 자기소개를 입력해요.',
+                        hintText: '상태메세지를 작성해주세요',
                         border: OutlineInputBorder(),
                       ),
                     ),
@@ -288,8 +312,14 @@ class _ProfileFormPageState extends State<ProfileFormPage> {
                     // 다음 버튼
                     SizedBox(
                       height: 56,
+
                       child: FilledButton(
                         onPressed: _isValid ? _submit : null,
+
+                        style: FilledButton.styleFrom(
+                          backgroundColor: const Color(0xff1e90ff),
+                        ),
+
                         child: const Text('다음'),
                       ),
                     ),
@@ -297,9 +327,9 @@ class _ProfileFormPageState extends State<ProfileFormPage> {
                     if (!_isValid)
                       Text(
                         '닉네임/성별/나이/응원팀을 입력하면 다음 버튼이 활성화됩니다.',
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: Colors.grey[600],
-                        ),
+                        style: Theme.of(
+                          context,
+                        ).textTheme.bodySmall?.copyWith(color: Colors.grey),
                         textAlign: TextAlign.center,
                       ),
                   ],

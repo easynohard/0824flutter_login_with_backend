@@ -9,21 +9,22 @@ class KakaoLogin implements SocialLogin {
       if (isInstalled) {
         try {
           await UserApi.instance.loginWithKakaoTalk();
-          print('logined~1');
+          // print('logined~1');
+
           return true;
         } catch (e) {
-          print('notlogined2');
+          // print('notlogined2');
           return false;
         }
       } else {
         //not installed
         try {
           await UserApi.instance.loginWithKakaoAccount();
-          print('logined~3');
+          // print('logined~3');
           return true;
         } catch (e) {
-          print("$e");
-          print('notlogined4');
+          // print("$e");
+          // print('notlogined4');
           return false;
         }
       }

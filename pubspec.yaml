@@ -36,6 +36,7 @@ dependencies:
   cupertino_icons: ^1.0.8
   kakao_flutter_sdk: ^1.9.7+3
   shared_preferences: ^2.5.3
+  flutter_svg: ^2.2.0
 
 dev_dependencies:
   flutter_test:
@@ -56,7 +57,7 @@ dev_dependencies:
 # The following section is specific to Flutter packages.
 flutter_native_splash:
   color: "#FFFFFF" # 배경색
-  image: assets/icons/kbolae_logo.png # 중앙 로고
+  image: assets/icons/kbolaeChar.svg # 중앙 로고
   android: true
   ios: true
   web: false
@@ -64,7 +65,7 @@ flutter_native_splash:
 flutter_launcher_icons:
   android: true
   ios: true
-  image_path: assets/icons/kbolae_logo.png
+  image_path: assets/icons/kbolaeChar.svg
   # 필요 시
   # adaptive_icon_background: "#FFFFFF"
   # adaptive_icon_foreground: assets/icons/app_icon_foreground.png
@@ -75,8 +76,8 @@ flutter:
   # the material Icons class.
   uses-material-design: true
   assets:
-    - assets/icons/kbolae_logo.png
-    - assets/icons/kakao.png
+    - assets/icons/
+    - assets/icons/navigation_bar/
 
   # To add assets to your application, add an assets section, like this:
   # assets:

@@ -16,12 +16,16 @@ class MainViewModel {
     // print('$isLogined');
     if (isLogined) {
       user = await UserApi.instance.me();
+      return true;
     } //로그인 되면 api에서 객체 중에서 내 정보를 가져옴.
+    else {
+      user = null;
+      return false;
+    }
   }
 
   Future logout() async {
     await _socialLogin.logout();
     isLogined = false;
-    user = null;
   }
 }

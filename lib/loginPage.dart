@@ -14,31 +14,28 @@ class _LoginPageState extends State<LoginPage> {
   bool _loading = false;
 
   Future<void> _handleLogin() async {
-    //로그인 버튼을 누르면 발동.
-    setState(() => _loading = true); //로딩 시작하고 버튼 비활성화
-    final ok = await viewModel.login(); // 당신의 MainViewModel.login()
-    setState(() => _loading = false); //로딩 종료
+    setState(() => _loading = true);
+    try {
+      final ok = await viewModel.login();
+      if (!mounted) return;
 
-    if (!mounted) return; // 위젯이 dispose 되었으면 추가 동작 중단(안전 가드)
-
-    if (viewModel.isLogined && viewModel.user != null) {
-      // 로그인됨 && → 프로필 입력 화면으로 "교체" (뒤로가기 시 로그인화면 안 보이게)
-      Navigator.of(context).pushReplacement(
-        //다음 화면으로 이동
-        MaterialPageRoute(
-          builder: (_) => ProfileFormPage(
-            kakaoId: viewModel.user!.id.toString(),
-            defaultNickname:
-                viewModel.user!.kakaoAccount?.profile?.nickname ?? '',
-            // defaultImageUrl:
-            //     viewModel.user!.kakaoAccount?.profile?.profileImageUrl ?? '',
+      if (ok == true && viewModel.user != null) {
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(
+            builder: (_) => ProfileFormPage(
+              kakaoId: viewModel.user!.id.toString(),
+              defaultNickname:
+                  viewModel.user!.kakaoAccount?.profile?.nickname ?? '',
+            ),
           ),
-        ),
-      );
-    } else {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('로그인에 실패했습니다. 다시 시도해주세요.')));
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('로그인에 실패했습니다. 다시 시도해주세요.')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _loading = false);
     }
   }
 
@@ -46,7 +43,6 @@ class _LoginPageState extends State<LoginPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: SafeArea(
-        //노치/상단바 피해서 콘텐츠
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 420),
@@ -55,31 +51,27 @@ class _LoginPageState extends State<LoginPage> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Icon(Icons.sports_baseball, size: 72),
-                  const SizedBox(height: 12),
-                  Text(
-                    '크블래에 오신 걸 환영해요!',
-                    style: Theme.of(context).textTheme.headlineSmall,
+                  // ✅ 상단 내 이미지 (예: hero)
+                  // 파일: assets/images/my_hero.png
+                  Image.asset(
+                    'assets/icons/kbolae_face.png',
+                    width: 180,
+                    height: 180,
+                    fit: BoxFit.contain,
+                    errorBuilder: (_, __, ___) =>
+                        const Icon(Icons.image_not_supported, size: 48),
                   ),
                   const SizedBox(height: 24),
+                  Image.asset('assets/icons/kbolae_inkorean.png'),
+                  const SizedBox(height: 150),
                   SizedBox(
                     width: double.infinity,
                     height: 52,
-                    child: ElevatedButton.icon(
-                      onPressed: _loading ? null : _handleLogin,
-                      icon: const Icon(Icons.chat_bubble_outline),
-                      label: _loading
-                          ? const Text('로그인 중...')
-                          : const Text('카카오로 시작하기'),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(
-                          0xFFFEE500,
-                        ), // 카카오 컬러(가까운값)
-                        foregroundColor: Colors.black87,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
+                    child: _ImageButton(
+                      asset: 'assets/icons/kakao_login_button.png',
+                      onTap: _loading ? null : _handleLogin,
+                      loading: _loading,
+                      borderRadius: 12,
                     ),
                   ),
                 ],
@@ -88,6 +80,53 @@ class _LoginPageState extends State<LoginPage> {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// PNG/JPG용 이미지 버튼 위젯
+class _ImageButton extends StatelessWidget {
+  const _ImageButton({
+    required this.asset,
+    required this.onTap,
+    this.loading = false,
+    this.borderRadius = 12,
+    this.fit = BoxFit.cover,
+  });
+
+  final String asset;
+  final VoidCallback? onTap;
+  final bool loading;
+  final double borderRadius;
+  final BoxFit fit;
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      alignment: Alignment.center,
+      fit: StackFit.expand,
+      children: [
+        Material(
+          color: Color(0xFF1E90FF),
+          child: InkWell(
+            onTap: loading ? null : onTap,
+            borderRadius: BorderRadius.circular(borderRadius),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(borderRadius),
+              child: Opacity(
+                opacity: loading ? 0.7 : 1,
+                child: Image.asset(asset, fit: fit),
+              ),
+            ),
+          ),
+        ),
+        if (loading)
+          const SizedBox(
+            width: 22,
+            height: 22,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          ),
+      ],
     );
   }
 }
