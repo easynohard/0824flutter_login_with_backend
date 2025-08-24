@@ -1,7 +1,11 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:letgologin/kakao_login.dart';
-import 'package:letgologin/main_view_model.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+
 import 'package:letgologin/profileFormPage.dart';
+import 'package:letgologin/mainPage.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -10,32 +14,126 @@ class LoginPage extends StatefulWidget {
 }
 
 class _LoginPageState extends State<LoginPage> {
-  final viewModel = MainViewModel(KakaoLogin());
-  bool _loading = false;
+  // ── 상수들: 키/URL은 프로젝트 값으로 교체하세요 ──────────────────────────────
+  static const String _restApiKey =
+      'afd8fb657b767e2706e4f18ed0e219b7'; // 예: 809bd8...
+  static const String _serverBase = 'https://www.kbolae.kro.kr';
+  static const String _serverCallback =
+      'https://www.kbolae.kro.kr/auth/kakao/login';
 
-  Future<void> _handleLogin() async {
+  // 앱 딥링크 (서버가 최종적으로 리다이렉트할 대상)
+  static const String _appScheme = 'kbolae';
+  static const String _appHost = 'auth';
+  static const String _appCallbackPath = '/callback';
+
+  final _storage = const FlutterSecureStorage();
+  bool _loading = false;
+  StreamSubscription? _sub;
+
+  @override
+  void initState() {
+    super.initState();
+    _listenDeepLinks(); // 앱이 백엔드의 302 딥링크를 받을 준비
+  }
+
+  @override
+  void dispose() {
+    _sub?.cancel();
+    super.dispose();
+  }
+
+  // 1) 카카오 인가화면 띄우기 (브라우저/탭)
+  Future<void> _startKakaoAuth() async {
     setState(() => _loading = true);
     try {
-      final ok = await viewModel.login();
-      if (!mounted) return;
+      final uri = Uri.https('kauth.kakao.com', '/oauth/authorize', {
+        'response_type': 'code',
+        'client_id': _restApiKey, // 카카오 REST API 키
+        'redirect_uri': _serverCallback, // 카카오 콘솔에도 반드시 등록되어 있어야 함
+        // 선택: CSRF 방지용 state
+        'state': 'mobile-${DateTime.now().millisecondsSinceEpoch}',
+      });
 
-      if (ok == true && viewModel.user != null) {
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(
-            builder: (_) => ProfileFormPage(
-              kakaoId: viewModel.user!.id.toString(),
-              defaultNickname:
-                  viewModel.user!.kakaoAccount?.profile?.nickname ?? '',
-            ),
-          ),
-        );
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('로그인에 실패했습니다. 다시 시도해주세요.')),
-        );
+      final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      if (!ok) {
+        throw Exception('카카오 로그인 페이지를 열 수 없습니다.');
       }
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('로그인 시작 실패: $e')));
     } finally {
       if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  // 2) 딥링크 수신 (서버가 처리 후 kbolae://auth/callback?... 로 보냄)
+  Future<void> _listenDeepLinks() async {
+    // (1) 앱이 죽어있다가 딥링크로 실행된 경우
+    try {
+      final initial = await getInitialUri();
+      if (initial != null) {
+        _handleIncomingUri(initial);
+      }
+    } catch (_) {}
+
+    // (2) 실행 중에 받는 경우
+    _sub = uriLinkStream.listen(
+      (uri) {
+        if (uri != null) {
+          _handleIncomingUri(uri);
+        }
+      },
+      onError: (e) {
+        // 무시하거나 로깅
+      },
+    );
+  }
+
+  // 3) 딥링크 파싱 → 라우팅
+  Future<void> _handleIncomingUri(Uri uri) async {
+    // kbolae://auth/callback?... 만 처리
+    if (uri.scheme != _appScheme ||
+        uri.host != _appHost ||
+        uri.path != _appCallbackPath) {
+      return;
+    }
+
+    final isNew =
+        (uri.queryParameters['isNew'] ?? 'false').toLowerCase() == 'true';
+    final kakaoId = uri.queryParameters['kakaoId'] ?? '';
+    final nickname = uri.queryParameters['nickname'] ?? '';
+    final profileImageUrl = uri.queryParameters['profileImageUrl'] ?? '';
+    final jwt = uri.queryParameters['jwt'] ?? '';
+
+    if (!mounted) return;
+
+    if (isNew) {
+      // 신규 가입 라우팅
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(
+          builder: (_) => ProfileFormPage(
+            kakaoId: kakaoId,
+            defaultNickname: nickname,
+            defaultImageUrl: profileImageUrl,
+          ),
+        ),
+      );
+    } else {
+      // 기존 유저: jwt 보관 후 메인으로
+      if (jwt.isEmpty) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('로그인 응답에 JWT가 없습니다.')));
+        return;
+      }
+      await _storage.write(key: 'jwt', value: jwt);
+      if (!mounted) return;
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(builder: (_) => const MainPage()),
+        (route) => false,
+      );
     }
   }
 
@@ -51,15 +149,11 @@ class _LoginPageState extends State<LoginPage> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  // ✅ 상단 내 이미지 (예: hero)
-                  // 파일: assets/images/my_hero.png
                   Image.asset(
                     'assets/icons/kbolae_face.png',
                     width: 180,
                     height: 180,
                     fit: BoxFit.contain,
-                    errorBuilder: (_, __, ___) =>
-                        const Icon(Icons.image_not_supported, size: 48),
                   ),
                   const SizedBox(height: 24),
                   Image.asset('assets/icons/kbolae_inkorean.png'),
@@ -69,7 +163,7 @@ class _LoginPageState extends State<LoginPage> {
                     height: 52,
                     child: _ImageButton(
                       asset: 'assets/icons/kakao_login_button.png',
-                      onTap: _loading ? null : _handleLogin,
+                      onTap: _loading ? null : _startKakaoAuth, // ← 여기!
                       loading: _loading,
                       borderRadius: 12,
                     ),
@@ -84,7 +178,7 @@ class _LoginPageState extends State<LoginPage> {
   }
 }
 
-/// PNG/JPG용 이미지 버튼 위젯
+/// PNG/JPG용 이미지 버튼 위젯 (그대로 사용)
 class _ImageButton extends StatelessWidget {
   const _ImageButton({
     required this.asset,
@@ -107,7 +201,7 @@ class _ImageButton extends StatelessWidget {
       fit: StackFit.expand,
       children: [
         Material(
-          color: Color(0xFF1E90FF),
+          color: Colors.transparent,
           child: InkWell(
             onTap: loading ? null : onTap,
             borderRadius: BorderRadius.circular(borderRadius),
